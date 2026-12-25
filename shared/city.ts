@@ -446,7 +446,7 @@ export class City {
     }
     this.taken.clear();
   }
-  private tree(x: number, z: number, y: number, k: 'palm' | 'tree' | 'pine', s: number) { this.trees.push({ x, z, y, k, s }); this.addBox(x, z, 0, 0.6, 0.6, y - 1, y + 4); }
+  private tree(x: number, z: number, y: number, k: 'palm' | 'tree' | 'pine', s: number) { this.trees.push({ x, z, y, k, s }); this.addBox(x, z, 0, 0.4, 0.4, y - 1, y + 4); }
 
   // ---------------------------------------------------------------- signals and routing
   /** 0 green, 1 yellow, 2 red for traffic arriving at a node along an edge. */

@@ -4,16 +4,16 @@ import { U } from './geo';
 type K = { h: number; top: string; mid: string; hor: string; sun: string; si: number; amb: string; gr: string; ai: number; fog: string; exp: number };
 // Southern California light through the day: marine morning, hard noon, long orange evening, violet dusk.
 const KEYS: K[] = [
-  { h: 0, top: '#050a18', mid: '#0c1730', hor: '#2a2f45', sun: '#8fa8e0', si: 0.32, amb: '#4a5f90', gr: '#33343f', ai: 0.8, fog: '#1a2136', exp: 1.12 },
-  { h: 4.8, top: '#070d20', mid: '#15213f', hor: '#3a3a54', sun: '#8fa8e0', si: 0.32, amb: '#4d6296', gr: '#363742', ai: 0.82, fog: '#222a42', exp: 1.12 },
+  { h: 0, top: '#050a18', mid: '#0c1730', hor: '#2a2f45', sun: '#8fa8e0', si: 0.6, amb: '#4a5f90', gr: '#33343f', ai: 1.25, fog: '#1a2136', exp: 1.12 },
+  { h: 4.8, top: '#070d20', mid: '#15213f', hor: '#3a3a54', sun: '#8fa8e0', si: 0.6, amb: '#4d6296', gr: '#363742', ai: 1.25, fog: '#222a42', exp: 1.12 },
   { h: 6.1, top: '#2b3f6e', mid: '#8a7fa0', hor: '#ffb489', sun: '#ffb27a', si: 1.6, amb: '#949bbb', gr: '#776a66', ai: 1.3, fog: '#d9a798', exp: 1.02 },
   { h: 7.6, top: '#3f78bd', mid: '#8db8da', hor: '#f4e2c4', sun: '#ffe0b0', si: 2.9, amb: '#b2c6e0', gr: '#a59884', ai: 1.55, fog: '#d3d9d8', exp: 0.96 },
   { h: 12, top: '#2a6cc0', mid: '#6da9dd', hor: '#cfe3ee', sun: '#fff3dc', si: 3.5, amb: '#c4d6ea', gr: '#b3a58d', ai: 1.75, fog: '#c3d8e4', exp: 0.9 },
   { h: 16, top: '#2f6cb8', mid: '#82b0d8', hor: '#f2dfbd', sun: '#ffe2ad', si: 3.4, amb: '#c0cce0', gr: '#b39f84', ai: 1.65, fog: '#dcd6c6', exp: 0.94 },
   { h: 18, top: '#3a548f', mid: '#b07f95', hor: '#ffab5e', sun: '#ff9d4d', si: 2.9, amb: '#b3a3b8', gr: '#a07a62', ai: 1.5, fog: '#e6a67f', exp: 1.0 },
   { h: 19.2, top: '#232a5c', mid: '#7a4a7e', hor: '#ff7d4d', sun: '#ff6e3a', si: 1.1, amb: '#857aa6', gr: '#66505a', ai: 1.2, fog: '#a86a78', exp: 1.08 },
-  { h: 20.4, top: '#0c1330', mid: '#2a2a55', hor: '#6d4a66', sun: '#8fa8e0', si: 0.35, amb: '#5a679a', gr: '#3d3a48', ai: 0.9, fog: '#3a3350', exp: 1.12 },
-  { h: 24, top: '#050a18', mid: '#0c1730', hor: '#2a2f45', sun: '#8fa8e0', si: 0.32, amb: '#4a5f90', gr: '#33343f', ai: 0.8, fog: '#1a2136', exp: 1.12 },
+  { h: 20.4, top: '#0c1330', mid: '#2a2a55', hor: '#6d4a66', sun: '#8fa8e0', si: 0.6, amb: '#5a679a', gr: '#3d3a48', ai: 1.3, fog: '#3a3350', exp: 1.12 },
+  { h: 24, top: '#050a18', mid: '#0c1730', hor: '#2a2f45', sun: '#8fa8e0', si: 0.6, amb: '#4a5f90', gr: '#33343f', ai: 1.25, fog: '#1a2136', exp: 1.12 },
 ];
 export class Sky {
   dome: THREE.Mesh; sun = new THREE.DirectionalLight('#fff', 3); hemi = new THREE.HemisphereLight('#fff', '#888', 1); fog = new THREE.Fog('#fff', 60, 900); dir = new THREE.Vector3(0, 1, 0); exposure = 1; night = 0; far = 900;
