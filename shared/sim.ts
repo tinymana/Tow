@@ -13,7 +13,7 @@ import type { Cmd, Company, Config, Emp, Job, Listing, Look, Note, Op, Result, S
 
 export const MIN_PER_SEC = 1.5; // game minutes per real second: one day is 16 minutes
 export const VERSION = 1;
-const DAY = 1440, PAY = 2.1;
+const DAY = 1440, PAY = 1.8;
 const money = (n: number) => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
 export const clockText = (c: number) => { const m = Math.floor(c % DAY), h = Math.floor(m / 60); return `${((h + 11) % 12) + 1}:${String(Math.floor(m % 60 / 5) * 5).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 export const cleanName = (s: unknown, n = 26) => String(s ?? '').replace(/[^\p{L}\p{N} '&.,!\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -87,12 +87,12 @@ export class Sim {
   addCompany(look: Partial<Look>, human: boolean, rival?: (typeof D.RIVALS)[number]): Company {
     const id = this.s.cos.length, used = new Set(Object.keys(this.s.props).map(Number)), yard = this.city.pois.find(p => p.kind === 'yard' && !used.has(p.id));
     if (!yard) throw new Error('The city already has eight companies');
-    const career = human && this.s.cfg.mode === 'career', free = this.s.cfg.mode === 'free', cash = free ? 100000 : career ? 2600 : 6500;
+    const career = human && this.s.cfg.mode === 'career', free = this.s.cfg.mode === 'free', cash = free ? 100000 : career ? 2600 : human ? 6500 : 9500;
     const L: Look = { name: cleanName(look.name) || rival?.name || `Tow Co ${id + 1}`, color: /^#[0-9a-f]{6}$/i.test(look.color || '') ? look.color! : rival?.color || '#f2b417', accent: /^#[0-9a-f]{6}$/i.test(look.accent || '') ? look.accent! : rival?.accent || '#1b1f24', logo: D.LOGOS.includes(look.logo as never) ? look.logo! : rival?.logo || 'hook', decal: D.DECALS.includes(look.decal as never) ? look.decal! : 'slash' };
     const c: Company = { id, look: L, human, online: human, style: rival?.style || 'human', boss: rival?.boss || 'You', cash, start: cash, loans: career ? [{ id: this.id(), label: 'Inherited debt', left: 9000, daily: 450 }] : [], rep: career ? 18 : 25, sat: career ? 55 : 70, done: 0, missed: 0, tier: 0, best: 0, books: [{ day: this.s.day, cats: {} }], tx: [], yards: [{ poi: yard.id, lv: 0, sec: 0 }], recs: [], pricing: 1, auto: { on: true, minPay: 0, maxKm: 3, contractsFirst: true }, ptruck: -1, worth: 0, hist: [], chapter: 0, think: 5 + id * 3, autoT: 0, bankrupt: 0, records: [], red: 0, score: 0, share: 0, hq: yard.id, streak: 0 };
     this.s.cos.push(c); this.s.props[yard.id] = { co: id, kind: 'yard' }; for (const d of this.s.shares) d[id] = 0; this.s.shares[yard.district][id] = 2;
     const t = this.addTruck(c, 'wheel', career ? 52 : 78, career ? 240 : 140, null); t.price = 16000; t.name = human ? 'Old Faithful' : 'Unit 1'; c.ptruck = human ? t.id : -1;
-    if (!human) { const e = this.person('driver'); Object.assign(e, { co: id, name: rival?.boss || e.name, owner: true, salary: 0, drive: 62, recover: 60, reliab: 80, morale: 90, truck: t.id, shift: 'all' }); this.s.emps.push(e); }
+    if (!human) { const e = this.person('driver'); Object.assign(e, { co: id, name: rival?.boss || e.name, owner: true, salary: 0, drive: 76, recover: 74, reliab: 85, morale: 90, truck: t.id, shift: 'all' }); this.s.emps.push(e); }
     c.worth = this.worth(c); this.rank(); return c;
   }
   addTruck(c: Company, type: TruckType, cond: number, miles: number, issue: string | null): Truck {
@@ -358,7 +358,7 @@ export class Sim {
       case 'broken': if (k.t > 22) { this.post(c, 'Maintenance', -180, `Roadside fix for ${t.name}`); t.cond = Math.max(t.cond, 35); this.goHome(t); } break;
     }
   }
-  private after(t: Truck) { t.job = null; if (t.body.fuel < this.spec(t).tank * 0.28) { const g = this.city.pois.filter(p => p.kind === 'gas').reduce((a, p) => (hyp(p.x - t.body.x, p.z - t.body.z) < hyp(a.x - t.body.x, a.z - t.body.z) ? p : a)); t.task = { kind: 'fuel', t: 0 }; this.drive(t, g.edge, g.s, g.side); } else this.goHome(t); }
+  private after(t: Truck) { t.job = null; this.co(t.co).autoT = Math.min(this.co(t.co).autoT, 1); if (t.body.fuel < this.spec(t).tank * 0.28) { const g = this.city.pois.filter(p => p.kind === 'gas').reduce((a, p) => (hyp(p.x - t.body.x, p.z - t.body.z) < hyp(a.x - t.body.x, a.z - t.body.z) ? p : a)); t.task = { kind: 'fuel', t: 0 }; this.drive(t, g.edge, g.s, g.side); } else this.goHome(t); }
 
   // ================================================================ once a second
   private second() {
@@ -409,7 +409,7 @@ export class Sim {
         const short = c.cash < pay; this.post(c, 'Payroll', -pay, 'Daily payroll'); this.post(c, 'Insurance', -ins, 'Fleet insurance'); this.post(c, 'Property', -prop, 'Property costs'); this.post(c, 'Maintenance', -up, 'Routine servicing'); this.post(c, 'Overhead', -Math.round((30 + staff.length * 6) * (1 - mgr)), 'Office overhead');
         for (const t of fleet) if (t.loan) { const p = Math.min(t.loan.left, t.loan.daily); this.post(c, 'Truck payments', -p, `${t.name} payment`); t.loan.left -= p; if (t.loan.left <= 0) t.loan = null; }
         for (const l of c.loans) { const p = Math.min(l.left, l.daily); this.post(c, 'Loans', -p, l.label); l.left -= p; } c.loans = c.loans.filter(l => l.left > 0);
-        for (const e of [...staff]) { if (e.owner) continue; const t = this.truck(e.truck); e.morale = clamp(e.morale + (short ? -22 : 2) + (e.shift === 'all' ? -9 : 1) + (t && t.cond < 35 ? -7 : 0) + mgr * 14 + (e.role === 'driver' && e.truck === null ? -3 : 0), 0, 100); if (e.morale < 18 && this.rng.chance(0.6)) { this.quit(e); this.note(c.id, { k: 'toast', tone: 'bad', text: `${e.name} quit. Morale had been low for a while.` }); } }
+        for (const e of [...staff]) { if (e.owner) continue; const t = this.truck(e.truck); e.morale = clamp(e.morale + (short ? -22 : 2) + (e.shift === 'all' ? -6 : 1) + (t && t.cond < 35 ? -7 : 0) + mgr * 14 + (e.role === 'driver' && e.truck === null ? -3 : 0), 0, 100); if (e.morale < 18 && this.rng.chance(0.6)) { this.quit(e); this.note(c.id, { k: 'toast', tone: 'bad', text: `${e.name} quit. Morale had been low for a while.` }); } }
       }
       const book = c.books[c.books.length - 1]; c.hist.push(this.worth(c)); if (c.hist.length > 60) c.hist.shift(); this.note(c.id, { k: 'report', title: `Day ${s.day} report`, data: { day: s.day, cats: { ...book.cats }, cash: c.cash, worth: this.worth(c) } });
       s.day++; c.red = c.cash < 0 ? c.red + 1 : 0; if (c.red === 2) this.note(c.id, { k: 'toast', tone: 'bad', text: 'Two days in the red. Restructure, sell something or take smaller jobs.' });
@@ -487,20 +487,21 @@ export class Sim {
     let cap = c.human ? 2 + disp * 6 : 30; const f = this.fleet(c); cap -= f.filter(t => t.job !== null && !this.isPlayer(t)).length;
     for (const t of f) {
       if (cap <= 0) break; if (t.job !== null || this.isPlayer(t) || (t.task && t.task.kind !== 'home') || (c.human && c.ptruck === t.id && !this.activeDriver(t))) continue; const e = this.activeDriver(t); if (!e) continue; if (t.cond < 18 && !t.nav) { if (c.cash > this.repairCost(t)) this.command(c.id, { c: 'repair', truck: t.id }); continue; }
-      let best: Job | null = null, top = 0; const age = c.human ? 2 : c.style === 'aggressive' ? 5 : 9;
+      let best: Job | null = null, top = 0; const age = c.human ? 2 : c.style === 'aggressive' ? 4 : 7;
       for (const j of this.s.jobs) { if (j.status !== 'open' || !this.visible(j, c) || this.s.t - j.born < (j.only === c.id ? 1 : age + (t.id * 7 % 6)) || !this.tierOk(c, j) || this.canDo(t, j)) continue; const d = hyp(j.x - t.body.x, j.z - t.body.z) / 1000; if (!j.contract && (j.pay < c.auto.minPay || d > c.auto.maxKm)) continue; if (e.zone >= 0 && j.district !== e.zone) continue; if (e.cat === 'contract' ? !j.contract : e.cat !== 'any' && D.JOBS[j.type].cap !== e.cat) continue; const q = j.pay / (0.55 + d * 1.6) * (j.contract && c.auto.contractsFirst ? 3 : 1) * (j.exp - this.s.clock < 40 ? 0.5 : 1); if (q > top) { top = q; best = j; } }
       if (best && this.claim(c, best.id, t.id).ok) { cap--; if (c.human) this.note(c.id, { k: 'radio', text: `${e.name.split(' ')[0]} is rolling to a ${D.JOBS[best.type].name.toLowerCase()} in ${DISTRICTS[best.district].name}.` }); }
     }
   }
   private think(c: Company) {
-    if (--c.think > 0) return; c.think = 18 + this.rng.int(0, 10); const s = this.s, f = this.fleet(c), cap = D.TIERS[c.tier].fleet, day = s.clock / DAY; const cushion = 1800 + f.length * 500;
+    if (--c.think > 0) return; c.think = 18 + this.rng.int(0, 10); const s = this.s, f = this.fleet(c), cap = D.TIERS[c.tier].fleet, day = s.clock / DAY; const cushion = 1200 + f.length * 450;
     for (const t of f) if (t.job === null && !t.nav && t.cond < 45 && c.cash > this.repairCost(t) + 400) this.command(c.id, { c: 'repair', truck: t.id });
     for (const k of s.contracts) if (k.until && !(c.id in k.bids)) { const d = D.CONTRACTS.find(q => q.id === k.id)!; if (!this.canBid(c, d) && s.contracts.filter(q => q.holder === c.id).length < 1 + f.length / 2 && this.rng.chance(0.5)) this.command(c.id, { c: 'bid', id: k.id, price: c.style === 'cheap' ? this.rng.range(0.8, 0.95) : c.style === 'premium' ? this.rng.range(1, 1.15) : this.rng.range(0.88, 1.08) }); }
-    const idle = f.filter(t => !s.emps.some(e => e.truck === t.id)); for (const t of idle) { const p = s.cands.filter(e => e.role === 'driver').sort((a, b) => b.drive + b.recover - a.drive - a.recover)[0]; if (p && c.cash > 700) { this.command(c.id, { c: 'hire', emp: p.id }); const e = s.emps.find(q => q.id === p.id); if (e) { e.truck = t.id; e.shift = this.rng.chance(0.7) ? 'day' : 'night'; } } }
-    if (f.length < cap && day > 0.6 && !idle.length && this.rng.chance(0.5)) {
+    const idle = f.filter(t => !s.emps.some(e => e.truck === t.id)); for (const t of idle) { const p = s.cands.filter(e => e.role === 'driver').sort((a, b) => b.drive + b.recover - a.drive - a.recover)[0]; if (p && c.cash > 700) { this.command(c.id, { c: 'hire', emp: p.id }); const e = s.emps.find(q => q.id === p.id); if (e) { e.truck = t.id; e.shift = this.rng.chance(0.55) ? 'all' : this.rng.chance(0.75) ? 'day' : 'night'; } } }
+    if (f.length < cap && day > 0.5 && !idle.length && this.rng.chance(0.6)) {
       const want: TruckType[] = c.style === 'heavy' ? ['wrecker', 'heavy', 'rotator', 'flatbed', 'wheel'] : c.style === 'premium' ? ['flatbed', 'rotator', 'wheel'] : c.style === 'cheap' ? ['hook', 'wheel', 'van'] : ['wheel', 'flatbed', 'wrecker', 'offroad', 'heavy', 'van', 'rotator'], ty = this.rng.pick(want.filter(t => D.TRUCKS[t].tier <= c.tier)); if (ty) { const u = s.stock.find(q => q.type === ty && q.cond > 45), pr = D.TRUCKS[ty].price; if (u && c.cash > u.price + cushion) this.command(c.id, { c: 'buy', id: u.id }); else if (c.cash > pr * 0.2 + cushion + pr * 0.06) this.command(c.id, { c: 'buynew', type: ty, finance: true }); }
     } else if (c.cash > 26000 && this.rng.chance(0.25)) { const lots = this.city.pois.filter(p => p.kind === 'lot' && !s.props[p.id] && (p.price! + 12000) < c.cash * 0.7); if (lots.length) this.command(c.id, { c: 'buylot', poi: this.rng.pick(lots).id, kind: this.rng.pick(['yard', 'office', 'garage', 'repair', 'dispatch'] as PropKind[]) }); }
     else if (f.length > 3 && c.cash > 4000 && this.rng.chance(0.3)) { const need: Role = !this.staff(c, 'mechanic').length ? 'mechanic' : !this.staff(c, 'attendant').length ? 'attendant' : !this.staff(c, 'sales').length ? 'sales' : 'manager', p = s.cands.find(e => e.role === need); if (p && this.staff(c, need).length < 1) this.command(c.id, { c: 'hire', emp: p.id }); }
+    for (const e of this.staff(c)) if (!e.owner && e.morale < 38 && c.cash > 1500) this.command(c.id, { c: 'raise', emp: e.id });
     const t = this.rng.pick(f); if (t && c.cash > 9000 && this.rng.chance(0.2)) this.command(c.id, { c: 'upgrade', truck: t.id, id: this.rng.pick(['engine', 'winch', 'trans', 'susp', 'kit']) });
   }
 

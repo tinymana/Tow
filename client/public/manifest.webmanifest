@@ -1,0 +1,1 @@
+{ "name": "Tow Truck Tycoon", "short_name": "Tow Tycoon", "start_url": "./", "display": "fullscreen", "orientation": "any", "background_color": "#0d0f12", "theme_color": "#14171b", "icons": [{ "src": "./art/icon.png", "sizes": "512x512", "type": "image/png" }] }
